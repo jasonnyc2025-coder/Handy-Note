@@ -26,8 +26,9 @@
     --shadow:0 6px 24px rgba(18,32,30,.08);
     --radius:18px;
   }
-  @media (prefers-color-scheme:dark){
-    :root{
+  /* 背景模式：html[data-mode] 由 <head> 里的小脚本按设置算出来（跟随系统 / 浅色 / 深色…），
+     所以深色规则看 data-mode 而不是直接看系统的 prefers-color-scheme */
+  :root[data-mode="dark"]{
       --bg:#0c1413; --surface:#141d1b; --surface-2:#1c2725;
       --card-bg:#141d1b; --card-ex-bg:#1c2725;   /* dark unchanged */
       --home-card-bg:#123a34; --home-card-line:#1f5148;
@@ -38,7 +39,26 @@
       --ink:#eef2f1; --muted:#8a9a97; --line:#26332f; --field-line:#43584f;
       --teal:#2dd4bf; --teal-ink:#5eead4; --amber:#fbbf24;
       --shadow:0 6px 24px rgba(0,0,0,.4);
-    }
+  }
+  /* 米色（护眼）：浅色的暖纸底版本 */
+  :root[data-theme="sepia"]{
+    --bg:#f1e9d8; --surface:#fbf6ea; --surface-2:#efe6d3;
+    --card-bg:#fbf6ea; --card-ex-bg:#f1e9d6;
+    --home-card-bg:#e6ead3; --home-card-line:#cfd3ad;
+    --field-bg:#f6efdf; --field-bg-focus:#fffdf7;
+    --note-bg:#f7edd8; --note-line:#e6d7b3;
+    --ink:#2b2418; --muted:#7a6f5c; --line:#e0d6c0; --field-line:#c9bb9a;
+    --card-shadow:0 10px 30px rgba(60,45,20,.10), 0 2px 6px rgba(60,45,20,.05);
+  }
+  /* 深灰：深色但不那么黑，底色提亮一档 */
+  :root[data-theme="dim"]{
+    --bg:#222a2d; --surface:#2d363a; --surface-2:#374146;
+    --card-bg:#2d363a; --card-ex-bg:#374146;
+    --home-card-bg:#1f4a44; --home-card-line:#2d6a60;
+    --field-bg:#2f3d3b; --field-bg-focus:#232d2b;
+    --note-bg:#3a3324; --note-line:#4d4430;
+    --muted:#9aa8a5; --line:#3d484d; --field-line:#56656b;
+    --shadow:0 6px 24px rgba(0,0,0,.35);
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{background:var(--bg);color:var(--ink)}
@@ -154,7 +174,7 @@
   }
   .home-continue-cta b{color:#c47a00;padding:0 2px}
   .home-continue-cta:active{transform:translateY(1px)}
-  @media(prefers-color-scheme:dark){ .home-continue-cta b{color:#f0c14b} }
+  :root[data-mode="dark"] .home-continue-cta b{color:#f0c14b}
   /* home preview card is teal-tinted so it clearly reads as "the card",
      distinct from the plain white word rows scrolling beneath it */
   .card.home-card{align-self:stretch;flex:0 0 auto;min-height:150px;max-height:min(38vh,320px);margin-top:12px;padding:18px;
@@ -456,18 +476,16 @@
   /* 同一块底色被双线切成几段时，接缝处不收口，看着还是一整块 */
   mark.hl.hl-nl{border-top-left-radius:0;border-bottom-left-radius:0;padding-left:0;margin-left:0}
   mark.hl.hl-nr{border-top-right-radius:0;border-bottom-right-radius:0;padding-right:0;margin-right:0}
-  @media(prefers-color-scheme:dark){
-    mark.hl-a{background:#8a6a1f;color:#ffe9b0}
-    mark.hl-b{background:#4a3a7c;color:#e7ddff}
-    mark.hl.c1{background:#8a6a1f;color:#ffe9b0}
-    mark.hl.c2{background:#4a3a7c;color:#e7ddff}
-    mark.hl.c3{background:#1f6b3a;color:#cff5d8}
-    mark.hl.c4{background:#1f4f86;color:#d4e8ff}
-    mark.hl.c5{background:#7c2f52;color:#ffd9e6}
-    mark.hl.c6{background:#8a4a14;color:#ffe2c4}
-    mark.hl.c7{background:transparent;color:inherit}
-    mark.hl.c7.ul{border-bottom-color:#fbbf24}
-  }
+  :root[data-mode="dark"] mark.hl-a{background:#8a6a1f;color:#ffe9b0}
+  :root[data-mode="dark"] mark.hl-b{background:#4a3a7c;color:#e7ddff}
+  :root[data-mode="dark"] mark.hl.c1{background:#8a6a1f;color:#ffe9b0}
+  :root[data-mode="dark"] mark.hl.c2{background:#4a3a7c;color:#e7ddff}
+  :root[data-mode="dark"] mark.hl.c3{background:#1f6b3a;color:#cff5d8}
+  :root[data-mode="dark"] mark.hl.c4{background:#1f4f86;color:#d4e8ff}
+  :root[data-mode="dark"] mark.hl.c5{background:#7c2f52;color:#ffd9e6}
+  :root[data-mode="dark"] mark.hl.c6{background:#8a4a14;color:#ffe2c4}
+  :root[data-mode="dark"] mark.hl.c7{background:transparent;color:inherit}
+  :root[data-mode="dark"] mark.hl.c7.ul{border-bottom-color:#fbbf24}
   /* 选词菜单里的调色板：点「高亮」后把按钮换成六个色块 */
   #selPop.pal > button{display:none}
   /* 「相关卡片」列表：选中的词在别的卡片里出现过（标题 / 例句 / 备注），列出来点哪张看哪张 */
@@ -669,6 +687,11 @@
   /* ---------- sheet (settings) ---------- */
   .sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:none}
   .sheet-bg.show{display:block}
+  /* 设置里的背景模式选择：一排小胶囊，选中的那个青色实心 */
+  .theme-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .theme-row button{flex:1 1 auto;min-width:72px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--surface-2);color:var(--ink);font-size:15px;font-weight:700;padding:8px 10px}
+  .theme-row button.on{background:var(--teal);border-color:var(--teal);color:#fff}
   .sheet{
     position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--surface);
     border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));
@@ -738,6 +761,28 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
+<script>
+/* 背景模式：thaicards.theme = auto | light | sepia | dim | dark。放在 head 里先于页面绘制执行，
+   切换时不会先闪一下别的颜色。auto 跟着系统走，系统切换时实时跟。 */
+(function(){
+  var KEY = "thaicards.theme", mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function apply(){
+    var t = "auto"; try{ t = localStorage.getItem(KEY) || "auto"; }catch(e){}
+    if(["auto","light","sepia","dim","dark"].indexOf(t) < 0) t = "auto";
+    var dark = t === "dark" || t === "dim" || (t === "auto" && mq && mq.matches);
+    var h = document.documentElement;
+    h.setAttribute("data-theme", t);
+    h.setAttribute("data-mode", dark ? "dark" : "light");
+    h.style.colorScheme = dark ? "dark" : "light";
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute("content", dark ? (t === "dim" ? "#222a2d" : "#0c1413") : (t === "sepia" ? "#f1e9d8" : "#0d9488"));
+  }
+  window.applyTheme = apply;
+  window.setTheme = function(t){ try{ localStorage.setItem(KEY, t); }catch(e){} apply(); };
+  apply();
+  if(mq){ if(mq.addEventListener) mq.addEventListener("change", apply); else if(mq.addListener) mq.addListener(apply); }
+})();
+</script>
 </head>
 <body>
 
@@ -915,6 +960,16 @@
     <button class="sheet-x" id="sheetClose" aria-label="关闭">✕</button>
   </div>
   <p class="sub">卡片存在这台设备上，登录后会自动和其它设备同步。</p>
+  <div class="sync-box" id="themeBox">
+    <div class="sync-head"><span>🎨 背景模式</span><span class="sync-pill off" id="themePill"></span></div>
+    <div class="theme-row" id="themeRow">
+      <button type="button" data-t="auto">跟随系统</button>
+      <button type="button" data-t="light">☀️ 浅色</button>
+      <button type="button" data-t="sepia">📜 米色</button>
+      <button type="button" data-t="dim">🌘 深灰</button>
+      <button type="button" data-t="dark">🌙 深色</button>
+    </div>
+  </div>
   <div class="sync-box" id="syncBox">
     <div class="sync-head"><span>☁️ 云同步</span><span class="sync-pill off" id="syncPill">检查中…</span></div>
     <div class="sync-detail" id="syncDetail"></div>
@@ -1046,7 +1101,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v139";
+const APP_VER = "v140";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -2241,6 +2296,20 @@ document.addEventListener("keydown", e=>{
 });
 
 /* ---------------- settings / backup ---------------- */
+// 背景模式选择（具体切换逻辑在 <head> 的小脚本里，这里只负责按钮状态）
+const THEME_NAMES = { auto:"跟随系统", light:"浅色", sepia:"米色", dim:"深灰", dark:"深色" };
+function renderThemeRow(){
+  const cur = document.documentElement.getAttribute("data-theme") || "auto";
+  $$("#themeRow button").forEach(b=> b.classList.toggle("on", b.dataset.t === cur));
+  const pill = $("#themePill");
+  if(pill){ pill.textContent = THEME_NAMES[cur] || cur; pill.className = "sync-pill " + (cur === "auto" ? "off" : "ok"); }
+}
+$("#themeRow").onclick = e=>{
+  const b = e.target.closest("button[data-t]"); if(!b) return;
+  if(window.setTheme) window.setTheme(b.dataset.t);
+  renderThemeRow();
+};
+renderThemeRow();
 $("#btnSettings").onclick = ()=>openSheet(true);
 $("#sheetBg").onclick = ()=>openSheet(false);
 $("#sheetClose").onclick = ()=>openSheet(false);
