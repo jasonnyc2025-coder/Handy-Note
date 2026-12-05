@@ -467,7 +467,7 @@
   mark.hl.c4{background:#c9e4ff;color:#143f7a}
   mark.hl.c5{background:#ffd3e2;color:#7a1f45}
   mark.hl.c6{background:#ffd9b3;color:#7a3a00}
-  mark.hl.c8{background:#ffc9c9;color:#7a1212}   /* 红色（7 已经是「不要底色」，所以红色用 8） */
+  mark.hl.c8{background:#ff6b6b;color:#4a0000}   /* 红色（7 已经是「不要底色」，所以红色用 8） */
   /* c7 = 不要底色（只画双下划线时用）；.ul = 双下划线。
      用 border-bottom 画而不用 text-decoration：泰文下方的元音（ุ ู）会被
      text-decoration 压住，border 画在整个行盒底下，不打架 */
@@ -505,7 +505,7 @@
   :root[data-mode="dark"] mark.hl.c4{background:#1f4f86;color:#d4e8ff}
   :root[data-mode="dark"] mark.hl.c5{background:#7c2f52;color:#ffd9e6}
   :root[data-mode="dark"] mark.hl.c6{background:#8a4a14;color:#ffe2c4}
-  :root[data-mode="dark"] mark.hl.c8{background:#7a2222;color:#ffd1d1}
+  :root[data-mode="dark"] mark.hl.c8{background:#c62828;color:#ffe3e3}
   :root[data-mode="dark"] mark.hl.c7{background:transparent;color:inherit}
   :root[data-mode="dark"] mark.hl.c7.ul, :root[data-mode="dark"] mark.hl.c7.ds, :root[data-mode="dark"] mark.hl.c7.br{--deco:#fbbf24}
   /* 选词菜单里的调色板：点「高亮」后把按钮换成六个色块 */
@@ -526,7 +526,7 @@
   #selPop.pal #selPalette{display:flex}
   #selPalette .sw{width:38px;height:38px;border-radius:99px;border:2px solid rgba(255,255,255,.35);padding:0;cursor:pointer}
   #selPalette .sw.c1{background:#ffd54a} #selPalette .sw.c2{background:#b9a3f3} #selPalette .sw.c3{background:#7ddc93}
-  #selPalette .sw.c4{background:#86bdf7} #selPalette .sw.c5{background:#f7a3c2} #selPalette .sw.c6{background:#f7b36b} #selPalette .sw.c8{background:#f87171}
+  #selPalette .sw.c4{background:#86bdf7} #selPalette .sw.c5{background:#f7a3c2} #selPalette .sw.c6{background:#f7b36b} #selPalette .sw.c8{background:#e53935}
   #selPalette .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--teal)}
   #selPalette .sw-x{background:rgba(255,255,255,.14);color:var(--bg);border-radius:9px;padding:9px 12px;font-size:14px;font-weight:600;white-space:nowrap;min-height:38px}
   /* floating popup shown when text is selected inside an example */
@@ -1145,7 +1145,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v142";
+const APP_VER = "v143";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
