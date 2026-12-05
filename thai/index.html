@@ -471,8 +471,28 @@
      用 border-bottom 画而不用 text-decoration：泰文下方的元音（ุ ู）会被
      text-decoration 压住，border 画在整个行盒底下，不打架 */
   mark.hl.c7{background:transparent;color:inherit;padding:0 1px}
-  mark.hl.ul{border-bottom:5px double currentColor;padding-bottom:1px}
-  mark.hl.c7.ul{border-bottom-color:#b45309}
+  mark.hl{--deco:currentColor}
+  mark.hl.ul{border-bottom:5px double var(--deco);padding-bottom:1px}
+  /* 虚线 */
+  mark.hl.ds{border-bottom:3px dashed var(--deco);padding-bottom:1px}
+  /* 大括号 ⏟：两头上翘的一条线，中间一个小尖。全部用背景渐变画在底部内边距里，
+     不用绝对定位的伪元素 —— 行内元素折行后伪元素会飘到奇怪的地方；
+     背景配 box-decoration-break:clone，折成两行时每行各自是一个完整的括号 */
+  :root[data-mode] mark.hl.br{padding-bottom:10px;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+    background-image:
+      radial-gradient(circle at 100% 0, transparent 6px, var(--deco) 6.5px, var(--deco) 9px, transparent 9.5px),
+      radial-gradient(circle at 0 0, transparent 6px, var(--deco) 6.5px, var(--deco) 9px, transparent 9.5px),
+      linear-gradient(var(--deco), var(--deco)),
+      linear-gradient(to bottom left, var(--deco) 50%, transparent 50.5%),
+      linear-gradient(to bottom right, var(--deco) 50%, transparent 50.5%);
+    background-repeat:no-repeat;
+    background-size:9px 9px, 9px 9px, calc(100% - 18px) 2.5px, 5px 5px, 5px 5px;
+    background-position:left 0 bottom 6px, right 0 bottom 6px, center bottom 6px, left calc(50% - 2.5px) bottom 1.5px, left calc(50% + 2.5px) bottom 1.5px}
+  /* 被里面另一个标注切开的括号：接缝一侧不画翘头，线一直画到边；分段的就不画中间小尖 */
+  :root[data-mode] mark.hl.br.d-nl{background-size:0 0, 9px 9px, calc(100% - 9px) 2.5px, 0 0, 0 0;background-position:left 0 bottom 6px, right 0 bottom 6px, right 9px bottom 6px, 0 0, 0 0}
+  :root[data-mode] mark.hl.br.d-nr{background-size:9px 9px, 0 0, calc(100% - 9px) 2.5px, 0 0, 0 0;background-position:left 0 bottom 6px, right 0 bottom 6px, left 9px bottom 6px, 0 0, 0 0}
+  :root[data-mode] mark.hl.br.d-nl.d-nr{background-size:0 0, 0 0, 100% 2.5px, 0 0, 0 0;background-position:0 0, 0 0, left 0 bottom 6px, 0 0, 0 0}
+  mark.hl.c7.ul, mark.hl.c7.ds, mark.hl.c7.br{--deco:#b45309}
   /* 同一块底色被双线切成几段时，接缝处不收口，看着还是一整块 */
   mark.hl.hl-nl{border-top-left-radius:0;border-bottom-left-radius:0;padding-left:0;margin-left:0}
   mark.hl.hl-nr{border-top-right-radius:0;border-bottom-right-radius:0;padding-right:0;margin-right:0}
@@ -485,7 +505,7 @@
   :root[data-mode="dark"] mark.hl.c5{background:#7c2f52;color:#ffd9e6}
   :root[data-mode="dark"] mark.hl.c6{background:#8a4a14;color:#ffe2c4}
   :root[data-mode="dark"] mark.hl.c7{background:transparent;color:inherit}
-  :root[data-mode="dark"] mark.hl.c7.ul{border-bottom-color:#fbbf24}
+  :root[data-mode="dark"] mark.hl.c7.ul, :root[data-mode="dark"] mark.hl.c7.ds, :root[data-mode="dark"] mark.hl.c7.br{--deco:#fbbf24}
   /* 选词菜单里的调色板：点「高亮」后把按钮换成六个色块 */
   #selPop.pal > button{display:none}
   /* 「相关卡片」列表：选中的词在别的卡片里出现过（标题 / 例句 / 备注），列出来点哪张看哪张 */
@@ -523,8 +543,21 @@
   #selPop #selSpeak{font-size:21px;padding-left:24px;padding-right:24px}   /* icon-only: enlarge so it matches the 高亮 button */
   #selPop button:active{background:var(--teal);color:#fff}
   #selPop #selHl{background:#ffd54a;color:#4a3600}                        /* 高亮按钮本身带一点高亮色 */
-  /* 双下划线按钮：按钮文字自己就画着双线，一眼看出是干什么的 */
+  /* 「划线」按钮和它的选择板：双线 / 虚线 / 大括号，按钮文字自己就画着那种线 */
   #selPop #selUl span{border-bottom:4px double currentColor;padding-bottom:1px;line-height:1.1}
+  #selLines{display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+  #selPop.lin > button{display:none}
+  #selPop.lin #selLines{display:flex}
+  #selLines .ln{min-width:72px}
+  #selLines .ln span{line-height:1.1;padding-bottom:2px}
+  #selLines .ln[data-d="1"] span{border-bottom:4px double currentColor}
+  #selLines .ln[data-d="2"] span{border-bottom:3px dashed currentColor}
+  #selLines .ln[data-d="3"] span{position:relative;padding-bottom:7px}
+  #selLines .ln[data-d="3"] span::before{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border:2px solid currentColor;border-top:none;border-radius:0 0 7px 7px}
+  #selLines .ln[data-d="3"] span::after{content:"";position:absolute;left:50%;bottom:-5px;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(-50%) rotate(45deg)}
+  #selLines .ln.on{background:var(--teal);color:#fff;box-shadow:0 0 0 2px #fff inset}
+  #selLineWord{color:#ffe08a;font-weight:800;font-size:16px;padding:0 4px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #selLineWord:empty{display:none}
   #selPalette .sw-x{background:#ffffff;color:#0a6f66}
   /* 调色板里显示正在上色的词：iOS 一点按钮正文里的选区就没了，不然不知道在给谁上色 */
   #selPalWord{color:#ffe08a;font-weight:800;font-size:16px;padding:0 4px;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1008,7 +1041,15 @@
   <button id="selAdd">➕ 加入生词</button>
   <button id="selTrans">🌐 翻译</button>
   <button id="selHl">🖍 高亮</button>
-  <button id="selUl"><span>双下划线</span></button>
+  <button id="selUl"><span>划线</span></button>
+  <div id="selLines">
+    <button class="sw-x" data-d="back" aria-label="返回">‹</button>
+    <span id="selLineWord"></span>
+    <button class="ln" data-d="1" aria-label="双下划线"><span>双线</span></button>
+    <button class="ln" data-d="2" aria-label="虚线"><span>虚线</span></button>
+    <button class="ln" data-d="3" aria-label="大括号"><span>括号</span></button>
+    <button class="sw-x" data-d="0" id="selLineOff">✕ 去掉线</button>
+  </div>
   <div id="selRelated">
     <div class="rel-head"><button class="sw-x" data-rel="back" aria-label="返回">‹</button><span id="selRelTitle"></span></div>
     <div id="selRelList"></div>
@@ -1101,7 +1142,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v140";
+const APP_VER = "v141";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -2135,7 +2176,8 @@ function hlThai(thai, hlList, ownId, colors, occ){
   spans.sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
   // 黄紫交替只在没指定颜色的老高亮之间数，不然新加一个彩色高亮会把旁边老的换色
   let n = 0;
-  spans.forEach((sp, i)=>{ sp.i = i; sp.base = sp.c % 10; sp.ul = sp.c >= 10; if(!sp.base) sp.alt = n++ % 2 ? 'hl-b' : 'hl-a'; });
+  // 颜色值：个位 = 底色（1..6，7 = 不要底色），十位 = 线条：1 双下划线 2 虚线 3 大括号
+  spans.forEach((sp, i)=>{ sp.i = i; sp.base = sp.c % 10; sp.deco = Math.floor(sp.c / 10) % 10; if(!sp.base) sp.alt = n++ % 2 ? 'hl-b' : 'hl-a'; });
   // 2) 重叠的区间不再合成一段，而是分层：整句高亮里再给一个词加双线、或者
   //    双线句子里再给一个词上色，都要看得见。把文字按所有区间的起止点切成小段，
   //    每一小段看自己落在哪些区间里：底色听最外层（最早开始）那个有底色的区间，
@@ -2148,7 +2190,8 @@ function hlThai(thai, hlList, ownId, colors, occ){
     const act = spans.filter(sp => sp.s <= a && sp.e >= b);
     if(!act.length) continue;
     const bg = act.find(sp => sp.base !== 7) || null;          // 7 = 不要底色（只画线）
-    runs.push({ s:a, e:b, bg, ul: act.some(sp => sp.ul) });
+    const dsp = act.filter(sp => sp.deco);
+    runs.push({ s:a, e:b, bg, dsp, decos: [...new Set(dsp.map(sp => sp.deco))] });
   }
   // 3) 拼 HTML：高亮段内部再给生词本里的词加下划线
   const idx = _knownWordIndex(ownId);
@@ -2157,8 +2200,11 @@ function hlThai(thai, hlList, ownId, colors, occ){
     out += esc(text.slice(pos, r.s));
     const bg = r.bg;
     let cls = bg ? (bg.base ? 'c' + bg.base : bg.alt) : 'c7';
-    if(r.ul) cls += ' ul';
+    r.decos.forEach(d=>{ cls += d === 1 ? ' ul' : d === 2 ? ' ds' : d === 3 ? ' br' : ''; });
     const prev = runs[k - 1], next = runs[k + 1];
+    // 线条（尤其大括号）跨过里面另一个标注时被切成几段：接缝处不收口、不画中间的小尖，看着还是一条
+    if(prev && prev.e === r.s && prev.dsp.some(sp => r.dsp.indexOf(sp) !== -1)) cls += ' d-nl';
+    if(next && next.s === r.e && next.dsp.some(sp => r.dsp.indexOf(sp) !== -1)) cls += ' d-nr';
     if(prev && prev.e === r.s && prev.bg === bg) cls += ' hl-nl';   // 和前一段同一块底色：左边不收口
     if(next && next.s === r.e && next.bg === bg) cls += ' hl-nr';   // 和后一段同一块底色：右边不收口
     out += '<mark class="hl ' + cls + '">' + underlineKnown(text.slice(r.s, r.e), idx) + '</mark>';
@@ -2844,7 +2890,7 @@ async function longPollLoop(gen){
 
 /* ---------- select a word in an example -> highlight / add to vocab ---------- */
 let selCtx = null;   // { text, cbEx }
-function hideSelPop(){ $("#selPop").classList.remove("show"); $("#selPop").classList.remove("pal"); $("#selPop").classList.remove("rel"); selCtx=null; }
+function hideSelPop(){ const p = $("#selPop"); p.classList.remove("show"); p.classList.remove("pal"); p.classList.remove("rel"); p.classList.remove("lin"); selCtx=null; }
 // 例句的两行都能选：泰文行和它下面的中文翻译行（翻译里常常混着泰文）
 // 哪些行能选词：例句的泰文行 / 翻译行、备注，还有卡片顶上的标题和释义
 const SEL_LINES = ".ex-thai, .ex-mean, .cb-note, .card-thai[data-card], .cb-mean[data-card], .cb-read[data-card]";
@@ -2857,7 +2903,7 @@ function exThaiOf(node){ return exLineOf(node); }   // 旧名字还有别处在�
 function onSelChange(){
   // 调色板打开着的时候不理会选区变化：iOS 上一点「高亮」按钮选区就没了，
   // 以前这里跟着把菜单关掉，颜色还没来得及选（要用的词已经记在 selCtx 里）
-  if($("#selPop").classList.contains("pal") || $("#selPop").classList.contains("rel")) return;
+  if($("#selPop").classList.contains("pal") || $("#selPop").classList.contains("rel") || $("#selPop").classList.contains("lin")) return;
   const sel = window.getSelection();
   if(!sel || sel.isCollapsed || !sel.rangeCount){ hideSelPop(); return; }
   // Thai has no spaces between words, so a drag easily runs past the sentence and
@@ -2935,7 +2981,8 @@ function onSelChange(){
   else if(selCtx.related.length){ pk.textContent = `📚 相关卡片 ${selCtx.related.length}`; pk.style.display = "flex"; }
   else pk.style.display = "none";
   const curH = _curHighlight(selCtx);
-  $("#selUl").querySelector("span").textContent = (curH.on && curH.c >= 10) ? "去掉双线" : "双下划线";
+  $("#selUl").querySelector("span").textContent = (curH.on && curH.c >= 10) ? "改划线" : "划线";
+  $("#selPop").classList.remove("lin");
   $("#selPop").classList.remove("rel");
   $("#selPop").classList.add("show");   // fixed position via CSS (bottom-centered)
 }
@@ -3361,7 +3408,7 @@ $("#selPalette").onclick = e=>{
   if(selCtx){
     let c = Number(b.dataset.c) || 0;
     const cur = _curHighlight(selCtx);
-    if(c && cur.on && cur.c >= 10) c += 10;   // 这个词已经有双下划线 → 换底色时双线留着
+    if(c && cur.on && cur.c >= 10) c += 10 * (Math.floor(cur.c / 10) % 10);   // 这个词已经有线（双线/虚线/括号）→ 换底色时线留着
     toggleHighlight(selCtx.cbEx, selCtx.text, selCtx.field, c, selCtx.occ);
   }
   hideSelPop();
@@ -3370,13 +3417,36 @@ $("#selPalette").onclick = e=>{
 // 「双下划线」：点一下给选中的词（只这一次出现）画双线，再点一下去掉。
 // 存法和高亮同一套（hl / hlc / hlo），颜色值 ≥10 表示带双线：
 //  17 = 只有双线没底色；11..16 = 彩色底 + 双线。旧机子没升级前最多看不到线，数据不丢。
+// 「划线」先出选择板：双下划线 / 虚线 / 大括号；这个词已经有线的话再给一个「去掉线」。
+// 存法和高亮同一套（hl / hlc / hlo），颜色值十位 = 线条样式（1 双线 2 虚线 3 括号）：
+//  17 = 只有双线没底色，27 = 只有虚线，37 = 只有括号；11..16 等 = 彩色底 + 线。
 $("#selUl").onclick = ()=>{
   if(!selCtx) return;
-  const cur = _curHighlight(selCtx);
-  let next;
-  if(cur.on && cur.c >= 10){ next = cur.c - 10; if(next === 7) next = 0; }   // 去掉双线；本来就没底色 → 整个去掉
-  else next = cur.on ? (cur.c % 10 || 0) + 10 : 17;                           // 有底色就加在底色上，没有就只画线
-  toggleHighlight(selCtx.cbEx, selCtx.text, selCtx.field, next, selCtx.occ);
+  const cur = _curHighlight(selCtx), deco = cur.on ? Math.floor(cur.c / 10) % 10 : 0;
+  $("#selLineOff").style.display = deco ? "" : "none";
+  $$("#selLines .ln").forEach(b=> b.classList.toggle("on", Number(b.dataset.d) === deco));
+  $("#selLineWord").textContent = selCtx.text;
+  $("#selPop").classList.add("lin");
+  const restore = ()=>{ try{
+    const s = window.getSelection();
+    if(selCtx && selCtx.range && s && s.isCollapsed){ s.removeAllRanges(); s.addRange(selCtx.range); }
+  }catch(e){} };
+  requestAnimationFrame(restore); setTimeout(restore, 120);
+};
+$("#selLines").onclick = e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  e.stopPropagation();
+  if(b.dataset.d === "back"){ $("#selPop").classList.remove("lin"); return; }
+  if(selCtx){
+    const cur = _curHighlight(selCtx);
+    const base = cur.on ? (cur.c % 10) : 7;                 // 没高亮过 → 7 = 不要底色，只画线
+    const have = cur.on ? Math.floor(cur.c / 10) % 10 : 0;
+    let d = Number(b.dataset.d) || 0;
+    if(d && d === have) d = 0;                               // 再点一次同一种线 = 去掉
+    let next = base + 10 * d;
+    if(next === 7) next = 0;                                 // 既没底色也没线 → 整个去掉
+    toggleHighlight(selCtx.cbEx, selCtx.text, selCtx.field, next, selCtx.occ);
+  }
   hideSelPop();
   const s = window.getSelection && window.getSelection(); if(s) s.removeAllRanges();
 };
