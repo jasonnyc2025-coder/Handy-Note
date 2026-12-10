@@ -205,8 +205,14 @@
   .search:focus{outline:none;border-color:var(--teal)}
   /* search box with a one-tap clear (✕) at its right edge */
   .search-wrap{position:relative;margin-top:6px}
-  #view-list .search-wrap{flex:0 0 auto}
   .search-wrap .search{margin-top:0;padding-right:44px}
+  /* 生词页的搜索框：放在一条浅青色底带里，和下面的白卡片、灰页面一眼分开 */
+  #view-list .search-wrap{flex:0 0 auto;padding:10px;border-radius:18px;
+    background:var(--home-card-bg);border:1px solid var(--home-card-line)}
+  #view-list .search{background:var(--surface);border-color:var(--home-card-line);font-size:16px;padding:13px 44px 13px 14px}
+  #view-list .search::placeholder{color:var(--teal-ink);opacity:.75}
+  #view-list .search:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,148,136,.18)}
+  #view-list .search-clear{right:17px}
   .search-clear{position:absolute;top:0;bottom:0;right:7px;margin:auto 0;
     width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--muted);
     display:grid;place-items:center;font-size:14px;line-height:1}
@@ -1145,7 +1151,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v144";
+const APP_VER = "v145";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
