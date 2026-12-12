@@ -1151,7 +1151,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v145";
+const APP_VER = "v146";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -1184,6 +1184,9 @@ function load(){
   // migrate old single-example fields -> examples array
   let migrated = false;
   cards.forEach(c=>{
+    // 最早期版本的卡片没有 id。合并（mergeThai）是按 id 认卡的，没 id 的卡会被
+    // 当成无效条目直接扔掉 —— 这里一律补上，补过就立刻存回去
+    if(!c.id){ c.id = uid(); migrated = true; }
     if(!Array.isArray(c.examples)){
       c.examples = c.example ? [{ thai:c.example, meaning:c.exampleMeaning||"" }] : [];
       migrated = true;
