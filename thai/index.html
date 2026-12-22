@@ -594,7 +594,13 @@
   #peekBar{flex-wrap:wrap}
   /* 宽屏（平板）放得下就排在同一行，按内容宽度即可 —— 以前写死 300px，
      结果比旁边的 ‹ › 大了一大截。窄屏下面的媒体查询会让它换到单独一行。 */
-  #peekClose{order:3;flex:0 0 auto;white-space:nowrap;
+  /* 关闭 + 查词 两个大键放在同一组里：宽屏并排在中间，窄屏一起换到下面一行 */
+  #peekMain{order:3;display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto}
+  #peekSearchBtn{white-space:nowrap;cursor:pointer;border-radius:99px;padding:15px 22px;font-size:16px;font-weight:800;
+    background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  #peekSearchBtn:active{transform:translateY(1px);filter:brightness(.92)}
+  #peekSearchBtn.on{background:var(--amber);border-color:var(--amber);color:#3a2600}
+  #peekClose{flex:0 0 auto;white-space:nowrap;
     background:var(--teal);color:#04201c;cursor:pointer;
     border:none;border-radius:99px;padding:15px 30px;font-size:16px;font-weight:800;
     box-shadow:0 8px 26px rgba(45,212,191,.45)}
@@ -640,6 +646,28 @@
     50%{box-shadow:0 0 0 2.5px #fbbf24,0 0 16px 5px rgba(245,158,11,.85)}
   }
   @media(prefers-reduced-motion:reduce){ mark.s-hit{animation:none} }
+  /* 浮层里查词：按「🔍 查词」在屏幕顶上弹出搜索框 + 结果列表（键盘从下面升起来，
+     顶上的框不会被挡住）。点一条就把那张卡叠在当前这张上面，看完「← 返回上一张」。 */
+  #peekSearch{position:fixed;left:0;right:0;top:0;z-index:92;display:none;flex-direction:column;gap:8px;
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 12px;max-height:72vh;
+    background:var(--surface);border-bottom:1px solid var(--line);border-radius:0 0 20px 20px;
+    box-shadow:0 12px 34px rgba(0,0,0,.4)}
+  #peekSearch.show{display:flex}
+  #peekSearch .ps-row{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+  #peekSearch input{flex:1;min-width:0;background:var(--field-bg);border:1.5px solid var(--home-card-line);border-radius:13px;
+    padding:12px 14px;font-size:17px;color:var(--ink)}
+  #peekSearch input:focus{outline:none;border-color:var(--teal);background:var(--field-bg-focus);box-shadow:0 0 0 3px rgba(13,148,136,.18)}
+  #peekSearch .ps-x{flex:0 0 auto;width:46px;height:46px;border-radius:13px;background:var(--surface-2);color:var(--ink);
+    border:1px solid var(--line);font-size:18px;font-weight:800;cursor:pointer}
+  #psHint{color:var(--muted);font-size:14px;line-height:1.5;padding:2px 2px 0}
+  #psList{overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;min-height:0}
+  #psList button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;white-space:normal;
+    width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);cursor:pointer}
+  #psList button:active{filter:brightness(.92)}
+  #psList .rel-thai{font-size:20px;font-weight:700}
+  #psList .rel-sub{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #psList mark{background:#ffd54a;color:#4a3600;border-radius:4px;padding:0 2px}
+  #psList .ps-more{color:var(--muted);font-size:13px;padding:4px 2px}
   /* A− / A+ 字号控制，方便看清浮层里的文字 */
   #peekZoomCtl{display:flex;gap:8px;flex:0 0 auto}
   #peekZoomCtl button{width:52px;height:52px;border-radius:14px;background:var(--surface);color:var(--ink);
@@ -660,7 +688,8 @@
     #peekZoomCtl button{width:46px;height:46px}
     #peekNav button{width:58px;height:58px;font-size:28px}
     #peekZoomCtl{gap:6px} #peekNav{gap:6px} #peekBar{gap:8px}
-    #peekClose{flex:0 0 100%;max-width:260px;margin:10px auto 0;padding:15px 22px}
+    #peekMain{flex:0 0 100%;margin-top:10px}
+    #peekClose{padding:15px 22px} #peekSearchBtn{padding:15px 18px}
     #peekPanel{--peekBarH:154px}
   }
   @media (max-width:380px){
@@ -668,7 +697,7 @@
     #peekZoomCtl{gap:4px} #peekNav{gap:4px} #peekBar{gap:6px}
     #peekZoomCtl button{width:42px;height:42px;font-size:16px}
     #peekNav button{width:48px;height:48px;font-size:24px}
-    #peekClose{max-width:230px;padding:14px 20px}
+    #peekClose{padding:14px 20px} #peekSearchBtn{padding:14px 16px}
     #peekPanel{--peekBarH:144px}
   }
   /* the example text inside the peek is selectable (rest of the panel is not), so
@@ -1118,12 +1147,25 @@
       <button id="peekAutoRead" aria-label="自动朗读">🔇</button>
       <button id="peekEdit" aria-label="编辑这张卡片" title="编辑">✎</button>
     </div>
-    <button id="peekClose"><span class="pc-x">✕</span><span class="pc-t"> 关闭</span></button>
+    <div id="peekMain">
+      <button id="peekSearchBtn" aria-label="查别的词">🔍 查词</button>
+      <button id="peekClose"><span class="pc-x">✕</span><span class="pc-t"> 关闭</span></button>
+    </div>
     <div id="peekNav">
       <button id="peekPrev" aria-label="上一张">‹</button>
       <button id="peekNext" aria-label="下一张">›</button>
     </div>
   </div>
+</div>
+
+<!-- 浮层里查词：顶部的搜索框 + 结果 -->
+<div id="peekSearch" role="dialog" aria-label="查词">
+  <div class="ps-row">
+    <input id="psInput" placeholder="🔍 查另一个词：泰文 / 中文 / 读音" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <button class="ps-x" id="psClose" aria-label="关闭查词">✕</button>
+  </div>
+  <div id="psHint">想到一个相关的词？在这里查。点结果会叠开那张卡，看完按「← 返回上一张」就回到现在这张。</div>
+  <div id="psList"></div>
 </div>
 
 <!-- quick "add selected word to vocab" sheet -->
@@ -1151,7 +1193,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v146";
+const APP_VER = "v147";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -3053,7 +3095,9 @@ function openPeek(card){
   renderCardLine($("#peekRead"), card, "read");
   renderNote($("#peekNote"), card.note, card);
   renderCardExamples($("#peekExList"), card.examples || [], card.id);
-  highlightInPeek($("#searchBox") ? $("#searchBox").value.trim() : "");  // mark the searched word
+  // 标出搜索词：浮层里查词打开的用那个词，否则用生词页搜索框里的
+  highlightInPeek(_peekQuery || ($("#searchBox") ? $("#searchBox").value.trim() : ""));
+  _peekQuery = null;
   _peekCardId = card.id;
   updatePeekNav();
   const sc = $("#peekPanel .cb-scroll");
@@ -3068,6 +3112,7 @@ function openPeek(card){
   updateReadBtn();
   if(autoRead) speakSeq(cardAllParts(card));   // 浮层里整张一次读完
 }
+let _peekQuery = null;   // 浮层查词：打开结果卡片时要标亮的词
 /* 查词返回栈 —— 在浮层里点「查看该词」时，把正在读的卡片压栈而不是顶掉它，
    看完关掉就回到原来那张（可以一层层往回退）。 */
 let _peekStack = [];
@@ -3159,6 +3204,7 @@ function peekBackOrClose(){
 }
 function closePeek(){
   stopSeq();
+  closePeekSearch();
   _peekStack = [];
   updatePeekBack();
   $("#peekBg").classList.remove("show");
@@ -3174,6 +3220,82 @@ $("#peekAutoRead").onclick = e=>{
   setAutoRead(!autoRead);
   if(autoRead){ const c = cards.find(x=>x.id===_peekCardId); if(c) speakSeq(cardAllParts(c)); }
 };
+/* ---------- 浮层里查词 ---------- */
+function openPeekSearch(){
+  $("#peekSearch").classList.add("show");
+  $("#peekSearchBtn").classList.add("on");
+  renderPeekSearch();
+  const i = $("#psInput");
+  setTimeout(()=>{ try{ i.focus(); i.select(); }catch(e){} }, 60);
+}
+function closePeekSearch(){
+  const ps = $("#peekSearch"); if(!ps || !ps.classList.contains("show")) return;
+  ps.classList.remove("show");
+  $("#peekSearchBtn").classList.remove("on");
+  try{ $("#psInput").blur(); }catch(e){}
+}
+// 和生词页一样不分大小写地标出命中的那段
+function _markWordCI(str, w){
+  str = str || ""; const i = str.toLowerCase().indexOf(w.toLowerCase());
+  if(i < 0) return esc(str);
+  return esc(str.slice(0,i)) + "<mark>" + esc(str.slice(i, i + w.length)) + "</mark>" + esc(str.slice(i + w.length));
+}
+// 找卡：泰文 / 中文 / 读音 / 例句 / 备注，和生词页的搜索范围一样；标题命中的排最前，正在看的这张不列
+function peekSearchMatches(q){
+  const ql = q.toLowerCase(), out = [];
+  cards.forEach(c=>{
+    if(c.id === _peekCardId) return;
+    const inThai = (c.thai||"").toLowerCase().includes(ql);
+    const inMean = (c.meaning||"").toLowerCase().includes(ql);
+    const inRead = (c.reading||"").toLowerCase().includes(ql);
+    let where = "";
+    if(!inThai && !inMean && !inRead){
+      const ex = (c.examples||[]).find(e=> e && ((e.thai||"").toLowerCase().includes(ql) || (e.meaning||"").toLowerCase().includes(ql)));
+      if(ex) where = (ex.thai||"").toLowerCase().includes(ql) ? ex.thai : ex.meaning;
+      else if((c.note||"").toLowerCase().includes(ql)) where = "备注";
+      else return;
+    }
+    out.push({ card:c, rank: inThai ? 0 : inMean ? 1 : inRead ? 2 : 3, where });
+  });
+  out.sort((a,b)=> a.rank - b.rank || (b.card.createdAt||0) - (a.card.createdAt||0));
+  return out;
+}
+const PS_MAX = 40;
+function renderPeekSearch(){
+  const q = $("#psInput").value.trim(), list = $("#psList"), hint = $("#psHint");
+  if(!q){ list.innerHTML = ""; hint.style.display = ""; hint.textContent = "想到一个相关的词？在这里查。点结果会叠开那张卡，看完按「← 返回上一张」就回到现在这张。"; return; }
+  const m = peekSearchMatches(q);
+  if(!m.length){ list.innerHTML = ""; hint.style.display = ""; hint.textContent = `没有找到「${q}」`; return; }
+  hint.style.display = "none";
+  list.innerHTML = m.slice(0, PS_MAX).map(r=>
+    `<button type="button" data-id="${esc(r.card.id)}"><span class="rel-thai">${_markWordCI(r.card.thai, q)}</span>` +
+    `<span class="rel-sub">${_markWordCI(r.card.meaning || "", q)}${r.card.reading ? " · " + _markWordCI(r.card.reading, q) : ""}` +
+    `${r.where && r.where !== "备注" ? "　例句：" + _markWordCI(r.where, q) : r.where === "备注" ? "　备注里" : ""}</span></button>`).join("") +
+    (m.length > PS_MAX ? `<div class="ps-more">还有 ${m.length - PS_MAX} 张，把词打得具体一点</div>` : "");
+}
+function pickPeekSearch(id){
+  const c = cards.find(x => x.id === id); if(!c) return;
+  const q = $("#psInput").value.trim();
+  closePeekSearch();
+  _peekQuery = q;
+  pushPeek(c);
+}
+$("#peekSearchBtn").onclick = e=>{
+  e.stopPropagation();
+  if($("#peekSearch").classList.contains("show")) closePeekSearch(); else openPeekSearch();
+};
+$("#psClose").onclick = e=>{ e.stopPropagation(); closePeekSearch(); };
+$("#psInput").addEventListener("input", renderPeekSearch);
+$("#psInput").addEventListener("keydown", e=>{
+  if(e.key === "Enter"){ e.preventDefault(); const b = $("#psList button[data-id]"); if(b) pickPeekSearch(b.dataset.id); }
+  if(e.key === "Escape") closePeekSearch();
+});
+$("#psList").onclick = e=>{
+  e.stopPropagation();
+  const b = e.target.closest("button[data-id]"); if(b) pickPeekSearch(b.dataset.id);
+};
+$("#peekSearch").onclick = e=> e.stopPropagation();
+
 $("#peekBg").onclick = closePeek;
 $("#peekClose").onclick = peekBackOrClose;
 // tapping the dark area around the card also closes (peekPanel covers peekBg)
