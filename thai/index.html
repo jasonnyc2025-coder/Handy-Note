@@ -499,7 +499,18 @@
   :root[data-mode] mark.hl.br.d-nl{background-size:0 0, 9px 9px, calc(100% - 9px) 2.5px, 0 0, 0 0;background-position:left 0 bottom 6px, right 0 bottom 6px, right 9px bottom 6px, 0 0, 0 0}
   :root[data-mode] mark.hl.br.d-nr{background-size:9px 9px, 0 0, calc(100% - 9px) 2.5px, 0 0, 0 0;background-position:left 0 bottom 6px, right 0 bottom 6px, left 9px bottom 6px, 0 0, 0 0}
   :root[data-mode] mark.hl.br.d-nl.d-nr{background-size:0 0, 0 0, 100% 2.5px, 0 0, 0 0;background-position:0 0, 0 0, left 0 bottom 6px, 0 0, 0 0}
-  mark.hl.c7.ul, mark.hl.c7.ds, mark.hl.c7.br{--deco:#b45309}
+  /* 圆括号 ( ) 和花括号 { }：用 ::before / ::after 把括号画在词的两头。同一个区间被切成几段时，
+     只有第一段画左括号、最后一段画右括号（pr-nl / pr-nr、cb-nl / cb-nr = 这种括号还在往左 / 右延续） */
+  mark.hl.pr::before, mark.hl.pr::after, mark.hl.cb::before, mark.hl.cb::after{
+    color:var(--deco);font-weight:800;opacity:.9;letter-spacing:0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+  mark.hl.pr::before{content:"("} mark.hl.pr::after{content:")"}
+  mark.hl.cb::before{content:"{"} mark.hl.cb::after{content:"}"}
+  mark.hl.pr.cb::before{content:"({"} mark.hl.pr.cb::after{content:"})"}
+  mark.hl.pr.pr-nl::before, mark.hl.cb.cb-nl::before, mark.hl.pr.cb.pr-nl.cb-nl::before{content:none}
+  mark.hl.pr.pr-nr::after, mark.hl.cb.cb-nr::after, mark.hl.pr.cb.pr-nr.cb-nr::after{content:none}
+  mark.hl.pr.cb.pr-nl::before{content:"{"} mark.hl.pr.cb.cb-nl::before{content:"("}
+  mark.hl.pr.cb.pr-nr::after{content:"}"} mark.hl.pr.cb.cb-nr::after{content:")"}
+  mark.hl.c7.ul, mark.hl.c7.ds, mark.hl.c7.br, mark.hl.c7.pr, mark.hl.c7.cb{--deco:#b45309}
   /* 同一块底色被双线切成几段时，接缝处不收口，看着还是一整块 */
   mark.hl.hl-nl{border-top-left-radius:0;border-bottom-left-radius:0;padding-left:0;margin-left:0}
   mark.hl.hl-nr{border-top-right-radius:0;border-bottom-right-radius:0;padding-right:0;margin-right:0}
@@ -513,7 +524,7 @@
   :root[data-mode="dark"] mark.hl.c6{background:#8a4a14;color:#ffe2c4}
   :root[data-mode="dark"] mark.hl.c8{background:#b71c1c;color:#fff1f1}
   :root[data-mode="dark"] mark.hl.c7{background:transparent;color:inherit}
-  :root[data-mode="dark"] mark.hl.c7.ul, :root[data-mode="dark"] mark.hl.c7.ds, :root[data-mode="dark"] mark.hl.c7.br{--deco:#fbbf24}
+  :root[data-mode="dark"] mark.hl.c7.ul, :root[data-mode="dark"] mark.hl.c7.ds, :root[data-mode="dark"] mark.hl.c7.br, :root[data-mode="dark"] mark.hl.c7.pr, :root[data-mode="dark"] mark.hl.c7.cb{--deco:#fbbf24}
   /* 选词菜单里的调色板：点「高亮」后把按钮换成六个色块 */
   #selPop.pal > button{display:none}
   /* 「相关卡片」列表：选中的词在别的卡片里出现过（标题 / 例句 / 备注），列出来点哪张看哪张 */
@@ -563,6 +574,7 @@
   #selLines .ln[data-d="3"] span{position:relative;padding-bottom:7px}
   #selLines .ln[data-d="3"] span::before{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border:2px solid currentColor;border-top:none;border-radius:0 0 7px 7px}
   #selLines .ln[data-d="3"] span::after{content:"";position:absolute;left:50%;bottom:-5px;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateX(-50%) rotate(45deg)}
+  #selLines .ln[data-d="4"] span, #selLines .ln[data-d="5"] span{font-weight:800;letter-spacing:1px}
   #selLines .ln.on{background:var(--teal);color:#fff;box-shadow:0 0 0 2px #fff inset}
   #selLineWord{color:#ffe08a;font-weight:800;font-size:16px;padding:0 4px;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #selLineWord:empty{display:none}
@@ -1084,7 +1096,9 @@
     <span id="selLineWord"></span>
     <button class="ln" data-d="1" aria-label="双下划线"><span>双线</span></button>
     <button class="ln" data-d="2" aria-label="虚线"><span>虚线</span></button>
-    <button class="ln" data-d="3" aria-label="大括号"><span>括号</span></button>
+    <button class="ln" data-d="3" aria-label="下方大括号"><span>括号</span></button>
+    <button class="ln" data-d="4" aria-label="圆括号括起来"><span>(词)</span></button>
+    <button class="ln" data-d="5" aria-label="花括号括起来"><span>{词}</span></button>
     <button class="sw-x" data-d="0" id="selLineOff">✕ 去掉线</button>
   </div>
   <div id="selRelated">
@@ -1193,7 +1207,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v147";
+const APP_VER = "v148";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -2230,7 +2244,7 @@ function hlThai(thai, hlList, ownId, colors, occ){
   spans.sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
   // 黄紫交替只在没指定颜色的老高亮之间数，不然新加一个彩色高亮会把旁边老的换色
   let n = 0;
-  // 颜色值：个位 = 底色（1..6 + 8 红色，7 = 不要底色），十位 = 线条：1 双下划线 2 虚线 3 大括号
+  // 颜色值：个位 = 底色（1..6 + 8 红色，7 = 不要底色），十位 = 线条：1 双下划线 2 虚线 3 大括号 4 圆括号( ) 5 花括号{ }
   spans.forEach((sp, i)=>{ sp.i = i; sp.base = sp.c % 10; sp.deco = Math.floor(sp.c / 10) % 10; if(!sp.base) sp.alt = n++ % 2 ? 'hl-b' : 'hl-a'; });
   // 2) 重叠的区间不再合成一段，而是分层：整句高亮里再给一个词加双线、或者
   //    双线句子里再给一个词上色，都要看得见。把文字按所有区间的起止点切成小段，
@@ -2254,8 +2268,12 @@ function hlThai(thai, hlList, ownId, colors, occ){
     out += esc(text.slice(pos, r.s));
     const bg = r.bg;
     let cls = bg ? (bg.base ? 'c' + bg.base : bg.alt) : 'c7';
-    r.decos.forEach(d=>{ cls += d === 1 ? ' ul' : d === 2 ? ' ds' : d === 3 ? ' br' : ''; });
+    r.decos.forEach(d=>{ cls += d === 1 ? ' ul' : d === 2 ? ' ds' : d === 3 ? ' br' : d === 4 ? ' pr' : d === 5 ? ' cb' : ''; });
     const prev = runs[k - 1], next = runs[k + 1];
+    // 括号 ( ) / { }：同一个括号区间被切成几段时，只在它开始的那段画左括号、结束的那段画右括号
+    const cont = (nb, d)=> nb && nb.dsp.some(sp => sp.deco === d && r.dsp.indexOf(sp) !== -1);
+    if(prev && prev.e === r.s){ if(cont(prev, 4)) cls += ' pr-nl'; if(cont(prev, 5)) cls += ' cb-nl'; }
+    if(next && next.s === r.e){ if(cont(next, 4)) cls += ' pr-nr'; if(cont(next, 5)) cls += ' cb-nr'; }
     // 线条（尤其大括号）跨过里面另一个标注时被切成几段：接缝处不收口、不画中间的小尖，看着还是一条
     if(prev && prev.e === r.s && prev.dsp.some(sp => r.dsp.indexOf(sp) !== -1)) cls += ' d-nl';
     if(next && next.s === r.e && next.dsp.some(sp => r.dsp.indexOf(sp) !== -1)) cls += ' d-nr';
@@ -3553,7 +3571,7 @@ $("#selPalette").onclick = e=>{
 //  17 = 只有双线没底色；11..16 = 彩色底 + 双线。旧机子没升级前最多看不到线，数据不丢。
 // 「划线」先出选择板：双下划线 / 虚线 / 大括号；这个词已经有线的话再给一个「去掉线」。
 // 存法和高亮同一套（hl / hlc / hlo），颜色值十位 = 线条样式（1 双线 2 虚线 3 括号）：
-//  17 = 只有双线没底色，27 = 只有虚线，37 = 只有括号；11..16 等 = 彩色底 + 线。
+//  17 = 只有双线没底色，27 = 只有虚线，37 = 只有下括号，47 = ( )，57 = { }；11..16 等 = 彩色底 + 线。
 $("#selUl").onclick = ()=>{
   if(!selCtx) return;
   const cur = _curHighlight(selCtx), deco = cur.on ? Math.floor(cur.c / 10) % 10 : 0;
