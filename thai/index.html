@@ -1100,6 +1100,7 @@
     <button class="ln" data-d="4" aria-label="圆括号括起来"><span>(词)</span></button>
     <button class="ln" data-d="5" aria-label="花括号括起来"><span>{词}</span></button>
     <button class="sw-x" data-d="0" id="selLineOff">✕ 去掉线</button>
+    <button class="sw-x" data-d="done" id="selLineDone">✓ 好了</button>
   </div>
   <div id="selRelated">
     <div class="rel-head"><button class="sw-x" data-rel="back" aria-label="返回">‹</button><span id="selRelTitle"></span></div>
@@ -1207,7 +1208,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v148";
+const APP_VER = "v149";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -2227,6 +2228,24 @@ function underlineKnown(seg, idx){
 }
 // colors：{ 词: 1..6 }，给了颜色的用那个色，没给的按 a/b 交替（老数据）
 // occ：{ 词: [第几次出现, ...] }。给了就只标这几次，没给（老数据）就把这个词每次出现都标上
+/* 线条样式集合 <-> 颜色值。个位 = 底色（1..6、8 红，7 = 不要底色）；
+   只有一种线时十位 = 线（1 双线 2 虚线 3 下括号 4 ( ) 5 { }，老格式）；
+   两种以上同时用时十位为 0、百位起是位掩码（1 双线 2 虚线 4 下括号 8 ( ) 16 { }）。
+   两种写法这里都认，所以老数据不用改。 */
+const DECO_BIT = { 1:1, 2:2, 3:4, 4:8, 5:16 };
+function _decosOf(c){
+  c = Number(c) || 0;
+  const out = [], d = Math.floor(c / 10) % 10, mask = Math.floor(c / 100);
+  if(d >= 1 && d <= 5) out.push(d);
+  if(mask) [1,2,3,4,5].forEach(k=>{ if((mask & DECO_BIT[k]) && out.indexOf(k) < 0) out.push(k); });
+  return out.sort((a, b)=> a - b);
+}
+function _encodeHl(base, decos){
+  decos = [...new Set(decos)].filter(d => d >= 1 && d <= 5).sort((a, b)=> a - b);
+  if(!decos.length) return base === 7 ? 0 : base;              // 没底色也没线 → 0 = 整个去掉
+  if(decos.length === 1) return base + 10 * decos[0];
+  return base + 100 * decos.reduce((m, d)=> m | DECO_BIT[d], 0);
+}
 function hlThai(thai, hlList, ownId, colors, occ){
   const text = thai || "";
   // 1) 收集高亮区间；重叠的并成一段，避免嵌套出错
@@ -2245,7 +2264,7 @@ function hlThai(thai, hlList, ownId, colors, occ){
   // 黄紫交替只在没指定颜色的老高亮之间数，不然新加一个彩色高亮会把旁边老的换色
   let n = 0;
   // 颜色值：个位 = 底色（1..6 + 8 红色，7 = 不要底色），十位 = 线条：1 双下划线 2 虚线 3 大括号 4 圆括号( ) 5 花括号{ }
-  spans.forEach((sp, i)=>{ sp.i = i; sp.base = sp.c % 10; sp.deco = Math.floor(sp.c / 10) % 10; if(!sp.base) sp.alt = n++ % 2 ? 'hl-b' : 'hl-a'; });
+  spans.forEach((sp, i)=>{ sp.i = i; sp.base = sp.c % 10; sp.decos = _decosOf(sp.c); if(!sp.base) sp.alt = n++ % 2 ? 'hl-b' : 'hl-a'; });
   // 2) 重叠的区间不再合成一段，而是分层：整句高亮里再给一个词加双线、或者
   //    双线句子里再给一个词上色，都要看得见。把文字按所有区间的起止点切成小段，
   //    每一小段看自己落在哪些区间里：底色听最外层（最早开始）那个有底色的区间，
@@ -2258,8 +2277,8 @@ function hlThai(thai, hlList, ownId, colors, occ){
     const act = spans.filter(sp => sp.s <= a && sp.e >= b);
     if(!act.length) continue;
     const bg = act.find(sp => sp.base !== 7) || null;          // 7 = 不要底色（只画线）
-    const dsp = act.filter(sp => sp.deco);
-    runs.push({ s:a, e:b, bg, dsp, decos: [...new Set(dsp.map(sp => sp.deco))] });
+    const dsp = act.filter(sp => sp.decos.length);
+    runs.push({ s:a, e:b, bg, dsp, decos: [...new Set(dsp.flatMap(sp => sp.decos))].sort((x, y)=> x - y) });
   }
   // 3) 拼 HTML：高亮段内部再给生词本里的词加下划线
   const idx = _knownWordIndex(ownId);
@@ -2271,7 +2290,7 @@ function hlThai(thai, hlList, ownId, colors, occ){
     r.decos.forEach(d=>{ cls += d === 1 ? ' ul' : d === 2 ? ' ds' : d === 3 ? ' br' : d === 4 ? ' pr' : d === 5 ? ' cb' : ''; });
     const prev = runs[k - 1], next = runs[k + 1];
     // 括号 ( ) / { }：同一个括号区间被切成几段时，只在它开始的那段画左括号、结束的那段画右括号
-    const cont = (nb, d)=> nb && nb.dsp.some(sp => sp.deco === d && r.dsp.indexOf(sp) !== -1);
+    const cont = (nb, d)=> nb && nb.dsp.some(sp => sp.decos.indexOf(d) !== -1 && r.dsp.indexOf(sp) !== -1);
     if(prev && prev.e === r.s){ if(cont(prev, 4)) cls += ' pr-nl'; if(cont(prev, 5)) cls += ' cb-nl'; }
     if(next && next.s === r.e){ if(cont(next, 4)) cls += ' pr-nr'; if(cont(next, 5)) cls += ' cb-nr'; }
     // 线条（尤其大括号）跨过里面另一个标注时被切成几段：接缝处不收口、不画中间的小尖，看着还是一条
@@ -2975,8 +2994,11 @@ function exThaiOf(node){ return exLineOf(node); }   // 旧名字还有别处在�
 function onSelChange(){
   // 调色板打开着的时候不理会选区变化：iOS 上一点「高亮」按钮选区就没了，
   // 以前这里跟着把菜单关掉，颜色还没来得及选（要用的词已经记在 selCtx 里）
-  if($("#selPop").classList.contains("pal") || $("#selPop").classList.contains("rel") || $("#selPop").classList.contains("lin")) return;
+  // 子菜单开着时只忽略「选区没了」这一种变化（iOS 点按钮就会这样）；真的又选了一段文字
+  // 还是照常处理 —— 划线选择板现在点完不关，接着选别的词时菜单得跟过去
   const sel = window.getSelection();
+  const sub = $("#selPop").classList.contains("pal") || $("#selPop").classList.contains("rel") || $("#selPop").classList.contains("lin");
+  if(sub && (!sel || sel.isCollapsed || !sel.rangeCount)) return;
   if(!sel || sel.isCollapsed || !sel.rangeCount){ hideSelPop(); return; }
   // Thai has no spaces between words, so a drag easily runs past the sentence and
   // spills into the NEXT example. Keep the selection inside one example: if the two
@@ -3056,6 +3078,7 @@ function onSelChange(){
   $("#selUl").querySelector("span").textContent = (curH.on && curH.c >= 10) ? "改划线" : "划线";
   $("#selPop").classList.remove("lin");
   $("#selPop").classList.remove("rel");
+  $("#selPop").classList.remove("pal");
   $("#selPop").classList.add("show");   // fixed position via CSS (bottom-centered)
 }
 function findCardByThai(text){
@@ -3560,7 +3583,7 @@ $("#selPalette").onclick = e=>{
   if(selCtx){
     let c = Number(b.dataset.c) || 0;
     const cur = _curHighlight(selCtx);
-    if(c && cur.on && cur.c >= 10) c += 10 * (Math.floor(cur.c / 10) % 10);   // 这个词已经有线（双线/虚线/括号）→ 换底色时线留着
+    if(c && cur.on) c = _encodeHl(c, _decosOf(cur.c));   // 这个词已经有线（双线/虚线/括号…）→ 换底色时线都留着
     toggleHighlight(selCtx.cbEx, selCtx.text, selCtx.field, c, selCtx.occ);
   }
   hideSelPop();
@@ -3574,9 +3597,7 @@ $("#selPalette").onclick = e=>{
 //  17 = 只有双线没底色，27 = 只有虚线，37 = 只有下括号，47 = ( )，57 = { }；11..16 等 = 彩色底 + 线。
 $("#selUl").onclick = ()=>{
   if(!selCtx) return;
-  const cur = _curHighlight(selCtx), deco = cur.on ? Math.floor(cur.c / 10) % 10 : 0;
-  $("#selLineOff").style.display = deco ? "" : "none";
-  $$("#selLines .ln").forEach(b=> b.classList.toggle("on", Number(b.dataset.d) === deco));
+  _syncLinePicker();
   $("#selLineWord").textContent = selCtx.text;
   $("#selPop").classList.add("lin");
   const restore = ()=>{ try{
@@ -3585,22 +3606,45 @@ $("#selUl").onclick = ()=>{
   }catch(e){} };
   requestAnimationFrame(restore); setTimeout(restore, 120);
 };
+// 选择板上的开关状态：这个词现在有哪几种线就亮哪几个
+function _syncLinePicker(){
+  const cur = _curHighlight(selCtx), have = cur.on ? _decosOf(cur.c) : [];
+  $("#selLineOff").style.display = have.length ? "" : "none";
+  $$("#selLines .ln").forEach(b=> b.classList.toggle("on", have.indexOf(Number(b.dataset.d)) !== -1));
+}
+// 高亮重画后例句的 DOM 是新建的，selCtx 里攥着的旧元素已经不在页面上了 —— 换成新的那一个
+function _refreshSelCtx(){
+  if(!selCtx || !selCtx.cbEx || selCtx.cbEx.isConnected) return;
+  const old = selCtx.cbEx, ds = old.dataset;
+  const root = $("#peekPanel").classList.contains("show") ? $("#peekPanel") : document;
+  const el = [...root.querySelectorAll('[data-card="' + ds.card + '"]')]
+    .find(e => (e.dataset.ex || "") === (ds.ex || "") && e.className === old.className);
+  if(el) selCtx.cbEx = el;
+}
+// 线条可以叠加：双线 / 虚线 二选一（都画在下面，画不下两条），( ) / { } 二选一，下括号单独一组。
+// 点一下就生效，选择板不关，好接着再点第二种；「✓ 好了」或「‹」收起。
+const DECO_GROUP = { 1:[1,2], 2:[1,2], 3:[3], 4:[4,5], 5:[4,5] };
 $("#selLines").onclick = e=>{
   const b = e.target.closest("button"); if(!b) return;
   e.stopPropagation();
   if(b.dataset.d === "back"){ $("#selPop").classList.remove("lin"); return; }
-  if(selCtx){
-    const cur = _curHighlight(selCtx);
-    const base = cur.on ? (cur.c % 10) : 7;                 // 没高亮过 → 7 = 不要底色，只画线
-    const have = cur.on ? Math.floor(cur.c / 10) % 10 : 0;
-    let d = Number(b.dataset.d) || 0;
-    if(d && d === have) d = 0;                               // 再点一次同一种线 = 去掉
-    let next = base + 10 * d;
-    if(next === 7) next = 0;                                 // 既没底色也没线 → 整个去掉
-    toggleHighlight(selCtx.cbEx, selCtx.text, selCtx.field, next, selCtx.occ);
+  if(b.dataset.d === "done" || !selCtx){
+    hideSelPop();
+    const s = window.getSelection && window.getSelection(); if(s) s.removeAllRanges();
+    return;
   }
-  hideSelPop();
-  const s = window.getSelection && window.getSelection(); if(s) s.removeAllRanges();
+  _refreshSelCtx();
+  const cur = _curHighlight(selCtx);
+  const base = cur.on ? (cur.c % 10) : 7;                   // 没高亮过 → 7 = 不要底色，只画线
+  let have = cur.on ? _decosOf(cur.c) : [];
+  const d = Number(b.dataset.d) || 0;
+  if(!d) have = [];                                          // 去掉线：所有线都去掉，底色留着
+  else if(have.indexOf(d) !== -1) have = have.filter(x => x !== d);           // 再点一次 = 去掉这一种
+  else have = have.filter(x => DECO_GROUP[d].indexOf(x) === -1).concat(d);     // 同组互换，不同组叠加
+  toggleHighlight(selCtx.cbEx, selCtx.text, selCtx.field, _encodeHl(base, have), selCtx.occ);
+  _refreshSelCtx();
+  if(!d){ hideSelPop(); const s = window.getSelection && window.getSelection(); if(s) s.removeAllRanges(); return; }
+  _syncLinePicker();
 };
 $("#selAdd").onclick = ()=>{ if(selCtx) openAddWord(selCtx.text); hideSelPop(); };
 function copyText(t){
