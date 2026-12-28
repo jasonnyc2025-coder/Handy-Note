@@ -1208,7 +1208,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v149";
+const APP_VER = "v150";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -2996,9 +2996,17 @@ function onSelChange(){
   // 以前这里跟着把菜单关掉，颜色还没来得及选（要用的词已经记在 selCtx 里）
   // 子菜单开着时只忽略「选区没了」这一种变化（iOS 点按钮就会这样）；真的又选了一段文字
   // 还是照常处理 —— 划线选择板现在点完不关，接着选别的词时菜单得跟过去
+  // 注意 iPhone 上点了按钮之后 App 会把刚才的选区放回去（见 _restoreSel），那也是一次
+  // 「选区变化」—— 选的还是同一个词就不算新选择，否则调色板 / 划线板刚打开就被关掉
   const sel = window.getSelection();
   const sub = $("#selPop").classList.contains("pal") || $("#selPop").classList.contains("rel") || $("#selPop").classList.contains("lin");
-  if(sub && (!sel || sel.isCollapsed || !sel.rangeCount)) return;
+  if(sub){
+    if(!sel || sel.isCollapsed || !sel.rangeCount) return;
+    if(Date.now() < _selRestoreUntil) return;
+    let same = false;
+    try{ same = !!selCtx && sel.toString().replace(/🔊/g, "").trim() === selCtx.text; }catch(e){}
+    if(same) return;
+  }
   if(!sel || sel.isCollapsed || !sel.rangeCount){ hideSelPop(); return; }
   // Thai has no spaces between words, so a drag easily runs past the sentence and
   // spills into the NEXT example. Keep the selection inside one example: if the two
@@ -3562,6 +3570,16 @@ function _curHighlight(ctx){
   const c = on && ex[key + "c"] ? Number(ex[key + "c"][ctx.text]) || 0 : 0;
   return { on, c };
 }
+// iOS 一点按钮正文里的选区就被清掉，把它放回去，让人看得见是在给哪个词上色 / 划线。
+// 放回去本身会触发 selectionchange，这段时间内 onSelChange 不把它当成新选择
+let _selRestoreUntil = 0;
+function _restoreSel(){
+  const restore = ()=>{ try{
+    const s = window.getSelection();
+    if(selCtx && selCtx.range && s && s.isCollapsed){ _selRestoreUntil = Date.now() + 400; s.removeAllRanges(); s.addRange(selCtx.range); }
+  }catch(e){} };
+  requestAnimationFrame(restore); setTimeout(restore, 120);
+}
 $("#selHl").onclick = ()=>{
   if(!selCtx) return;
   const cur = _curHighlight(selCtx);
@@ -3569,12 +3587,7 @@ $("#selHl").onclick = ()=>{
   $$("#selPalette .sw").forEach(b=> b.classList.toggle("on", cur.on && Number(b.dataset.c) === cur.c % 10));
   $("#selPalWord").textContent = selCtx.text;
   $("#selPop").classList.add("pal");
-  // iOS 一点按钮正文里的选区就被清掉，把它放回去，让人看得见是在给哪个词上色
-  const restore = ()=>{ try{
-    const s = window.getSelection();
-    if(selCtx && selCtx.range && s && s.isCollapsed){ s.removeAllRanges(); s.addRange(selCtx.range); }
-  }catch(e){} };
-  requestAnimationFrame(restore); setTimeout(restore, 120);
+  _restoreSel();
 };
 $("#selPalette").onclick = e=>{
   const b = e.target.closest("button"); if(!b) return;
@@ -3600,17 +3613,14 @@ $("#selUl").onclick = ()=>{
   _syncLinePicker();
   $("#selLineWord").textContent = selCtx.text;
   $("#selPop").classList.add("lin");
-  const restore = ()=>{ try{
-    const s = window.getSelection();
-    if(selCtx && selCtx.range && s && s.isCollapsed){ s.removeAllRanges(); s.addRange(selCtx.range); }
-  }catch(e){} };
-  requestAnimationFrame(restore); setTimeout(restore, 120);
+  _restoreSel();
 };
 // 选择板上的开关状态：这个词现在有哪几种线就亮哪几个
 function _syncLinePicker(){
   const cur = _curHighlight(selCtx), have = cur.on ? _decosOf(cur.c) : [];
   $("#selLineOff").style.display = have.length ? "" : "none";
   $$("#selLines .ln").forEach(b=> b.classList.toggle("on", have.indexOf(Number(b.dataset.d)) !== -1));
+  $("#selUl").querySelector("span").textContent = have.length ? "改划线" : "划线";   // 主菜单上的字也跟着变
 }
 // 高亮重画后例句的 DOM 是新建的，selCtx 里攥着的旧元素已经不在页面上了 —— 换成新的那一个
 function _refreshSelCtx(){
