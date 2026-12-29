@@ -1208,7 +1208,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const STORE_KEY = "thaicards.v1";
 const TOMB_KEY = "thaicards.tombs.v1";
-const APP_VER = "v150";
+const APP_VER = "v151";
 
 /* 页面里任何没接住的报错都记下来，设置页「存储」栏能看到最近几条。
    手机上没有控制台，以前出了错只能靠猜。 */
@@ -3674,9 +3674,12 @@ function _copyFallback(t){
 }
 $("#selCopy").onclick = ()=>{ if(selCtx) copyText(selCtx.text); hideSelPop(); const s=window.getSelection&&window.getSelection(); if(s) s.removeAllRanges(); };
 function _openFromSel(m){
+  const q = selCtx ? selCtx.text : "";   // hideSelPop 会清掉 selCtx，先把词留下
   hideSelPop();
   const s = window.getSelection && window.getSelection(); if(s) s.removeAllRanges();
   if(!m) return;
+  // 打开后用灯泡把选的那个词标出来并滚到那里（「查看该词」和「相关卡片」都走这里）
+  _peekQuery = q;
   // 浮层里查词 → 叠一层，看完能退回正在读的那张；列表里查词 → 照旧直接打开
   if($("#peekPanel").classList.contains("show")) pushPeek(m);
   else { openPeek(m); updatePeekBack(); }
